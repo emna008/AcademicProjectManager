@@ -1,0 +1,142 @@
+@page "/projects"
+@inject IProjectService ProjectService
+
+<PageTitle>Projects</PageTitle>
+<h1>Project Management</h1>
+
+<ToastHost @ref="_toastHost" />
+<ConfirmModal @ref="_confirmModal" />
+
+<EditForm Model="_projectModel" OnValidSubmit="SaveAsync" FormName="project-form" class="mb-4">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <div class="row g-2">
+        <div class="col-md-3">
+            <InputText class="form-control" @bind-Value="_projectModel.Name" placeholder="Project name" />
+        </div>
+        <div class="col-md-3">
+            <InputText class="form-control" @bind-Value="_projectModel.Description" placeholder="Description" />
+        </div>
+        <div class="col-md-2">
+            <InputDate class="form-control" @bind-Value="_projectModel.StartDate" />
+        </div>
+        <div class="col-md-2">
+            <InputDate class="form-control" @bind-Value="_projectModel.EndDate" />
+        </div>
+        <div class="col-md-2 d-grid">
+            <button class="btn btn-primary" type="submit">@(_isEdit ? "Update" : "Create")</button>
+        </div>
+    </div>
+</EditForm>
+
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Start</th>
+                <th>End</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var project in _projects)
+            {
+                <tr>
+                    <td>@project.Name</td>
+                    <td>@project.Description</td>
+                    <td>@project.StartDate</td>
+                    <td>@project.EndDate</td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-outline-secondary me-2" @onclick="() => Edit(project)">Edit</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(project.Id)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<ProjectDto> _projects = [];
+    private ProjectDto _projectModel = new();
+    private bool _isEdit;
+    private ToastHost? _toastHost;
+    private ConfirmModal? _confirmModal;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _projects = (await ProjectService.GetAllAsync()).ToList();
+    }
+
+    private async Task SaveAsync()
+    {
+        try
+        {
+            if (_isEdit)
+            {
+                await ProjectService.UpdateAsync(_projectModel);
+                await _toastHost!.ShowSuccessAsync("Project updated successfully.");
+            }
+            else
+            {
+                await ProjectService.CreateAsync(_projectModel);
+                await _toastHost!.ShowSuccessAsync("Project created successfully.");
+            }
+
+            _projectModel = new ProjectDto();
+            _isEdit = false;
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            await _toastHost!.ShowErrorAsync($"Operation failed: {ex.Message}");
+        }
+    }
+
+    private void Edit(ProjectDto dto)
+    {
+        _projectModel = new ProjectDto
+        {
+            Id = dto.Id,
+            Name = dto.Name,
+            Description = dto.Description,
+            StartDate = dto.StartDate,
+            EndDate = dto.EndDate
+        };
+        _isEdit = true;
+        _ = _toastHost?.ShowInfoAsync("Edit mode enabled.");
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        var confirmed = await _confirmModal!.ShowAsync("Delete this project?", "Delete project", "Delete", "Cancel");
+        if (!confirmed)
+        {
+            return;
+        }
+
+        try
+        {
+            await ProjectService.DeleteAsync(id);
+            if (_projectModel.Id == id)
+            {
+                _projectModel = new ProjectDto();
+                _isEdit = false;
+            }
+            await LoadAsync();
+            await _toastHost!.ShowSuccessAsync("Project deleted successfully.");
+        }
+        catch (Exception ex)
+        {
+            await _toastHost!.ShowErrorAsync($"Delete failed: {ex.Message}");
+        }
+    }
+}
+

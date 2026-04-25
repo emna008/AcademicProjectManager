@@ -1,0 +1,67 @@
+<div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1200;">
+    @foreach (var toast in _toasts)
+    {
+        <div class="toast show mb-2 border-0 text-white @GetBgClass(toast.Level)" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body">@toast.Message</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" aria-label="Close" @onclick="() => RemoveToast(toast.Id)"></button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private readonly List<ToastItem> _toasts = [];
+
+    [Parameter]
+    public int AutoDismissMs { get; set; } = 3000;
+
+    public Task ShowSuccessAsync(string message) => ShowAsync(message, ToastLevel.Success);
+    public Task ShowErrorAsync(string message) => ShowAsync(message, ToastLevel.Error);
+    public Task ShowInfoAsync(string message) => ShowAsync(message, ToastLevel.Info);
+
+    private Task ShowAsync(string message, ToastLevel level)
+    {
+        var toast = new ToastItem(Guid.NewGuid(), message, level);
+        _toasts.Add(toast);
+        StateHasChanged();
+        _ = AutoRemoveAsync(toast.Id, AutoDismissMs);
+        return Task.CompletedTask;
+    }
+
+    private async Task AutoRemoveAsync(Guid id, int delayMs)
+    {
+        await Task.Delay(delayMs);
+        await InvokeAsync(() =>
+        {
+            RemoveToast(id);
+        });
+    }
+
+    private void RemoveToast(Guid id)
+    {
+        var index = _toasts.FindIndex(t => t.Id == id);
+        if (index >= 0)
+        {
+            _toasts.RemoveAt(index);
+            StateHasChanged();
+        }
+    }
+
+    private static string GetBgClass(ToastLevel level) => level switch
+    {
+        ToastLevel.Success => "bg-success",
+        ToastLevel.Error => "bg-danger",
+        _ => "bg-primary"
+    };
+
+    private sealed record ToastItem(Guid Id, string Message, ToastLevel Level);
+
+    private enum ToastLevel
+    {
+        Success,
+        Error,
+        Info
+    }
+}
+

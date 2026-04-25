@@ -1,0 +1,259 @@
+@page "/tasks"
+@inject ITaskService TaskService
+@inject IProjectService ProjectService
+@inject IMemberService MemberService
+
+<PageTitle>Tasks</PageTitle>
+<h1>Task Management</h1>
+
+<ToastHost @ref="_toastHost" />
+<ConfirmModal @ref="_confirmModal" />
+
+<EditForm Model="_taskModel" OnValidSubmit="SaveAsync" FormName="task-form" class="mb-4">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <div class="row g-2">
+        <div class="col-md-2">
+            <InputText class="form-control" @bind-Value="_taskModel.Title" placeholder="Title" />
+        </div>
+        <div class="col-md-2">
+            <InputText class="form-control" @bind-Value="_taskModel.Description" placeholder="Description" />
+        </div>
+        <div class="col-md-2">
+            <InputSelect class="form-select" @bind-Value="_taskModel.Status">
+                @foreach (var status in Enum.GetValues<WorkStatus>())
+                {
+                    <option value="@status">@status</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="col-md-2">
+            <InputDate class="form-control" @bind-Value="_taskModel.DueDate" />
+        </div>
+        <div class="col-md-2">
+            <InputSelect class="form-select" @bind-Value="_taskModel.ProjectId">
+                <option value="0">Select project</option>
+                @foreach (var project in _projects)
+                {
+                    <option value="@project.Id">@project.Name</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="col-md-2">
+            <InputSelect class="form-select" @bind-Value="_taskModel.MemberId">
+                <option value="@((int?)null)">Unassigned</option>
+                @foreach (var member in _members)
+                {
+                    <option value="@((int?)member.Id)">@member.Name</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="col-md-2 d-grid mt-2">
+            <button class="btn btn-primary" type="submit">@(_isEdit ? "Update" : "Create")</button>
+        </div>
+    </div>
+</EditForm>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row g-2">
+            <div class="col-md-3">
+                <input class="form-control" placeholder="Search by title..." @bind="_filter.SearchTitle" @bind:event="oninput" />
+            </div>
+            <div class="col-md-3">
+                <InputSelect class="form-select" @bind-Value="_statusFilterValue">
+                    <option value="">All statuses</option>
+                    @foreach (var status in Enum.GetValues<WorkStatus>())
+                    {
+                        <option value="@status">@status</option>
+                    }
+                </InputSelect>
+            </div>
+            <div class="col-md-3">
+                <InputSelect class="form-select" @bind-Value="_projectFilterValue">
+                    <option value="">All projects</option>
+                    @foreach (var project in _projects)
+                    {
+                        <option value="@project.Id">@project.Name</option>
+                    }
+                </InputSelect>
+            </div>
+            <div class="col-md-3">
+                <InputSelect class="form-select" @bind-Value="_memberFilterValue">
+                    <option value="">All members</option>
+                    @foreach (var member in _members)
+                    {
+                        <option value="@member.Id">@member.Name</option>
+                    }
+                </InputSelect>
+            </div>
+            <div class="col-md-12 d-flex gap-2">
+                <button type="button" class="btn btn-outline-primary" @onclick="ApplyFiltersAsync">Apply filters</button>
+                <button type="button" class="btn btn-outline-secondary" @onclick="ResetFiltersAsync">Reset</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Status</th>
+                <th>Due Date</th>
+                <th>Project</th>
+                <th>Member</th>
+                <th>Late?</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var task in _tasks)
+            {
+                <tr class="@(task.IsLate ? "table-danger" : string.Empty)">
+                    <td>@task.Title</td>
+                    <td>@task.Status</td>
+                    <td>@task.DueDate</td>
+                    <td>@task.ProjectName</td>
+                    <td>@task.MemberName</td>
+                    <td>@(task.IsLate ? "Yes" : "No")</td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-outline-secondary me-2" @onclick="() => Edit(task)">Edit</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(task.Id)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<TaskDto> _tasks = [];
+    private List<ProjectDto> _projects = [];
+    private List<MemberDto> _members = [];
+
+    private TaskDto _taskModel = new() { ProjectId = 0 };
+    private bool _isEdit;
+
+    private TaskFilterDto _filter = new();
+    private WorkStatus? _statusFilterValue;
+    private int? _projectFilterValue;
+    private int? _memberFilterValue;
+    private ToastHost? _toastHost;
+    private ConfirmModal? _confirmModal;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _projects = (await ProjectService.GetAllAsync()).ToList();
+        _members = (await MemberService.GetAllAsync()).ToList();
+
+        if (_projects.Count > 0 && _taskModel.ProjectId == 0)
+        {
+            _taskModel.ProjectId = _projects[0].Id;
+        }
+
+        await LoadTasksAsync();
+    }
+
+    private async Task LoadTasksAsync()
+    {
+        _tasks = (await TaskService.GetFilteredAsync(_filter)).ToList();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_taskModel.ProjectId == 0)
+        {
+            await _toastHost!.ShowErrorAsync("Please select a project.");
+            return;
+        }
+
+        try
+        {
+            if (_isEdit)
+            {
+                await TaskService.UpdateAsync(_taskModel);
+                await _toastHost!.ShowSuccessAsync("Task updated successfully.");
+            }
+            else
+            {
+                await TaskService.CreateAsync(_taskModel);
+                await _toastHost!.ShowSuccessAsync("Task created successfully.");
+            }
+
+            _taskModel = new TaskDto
+            {
+                ProjectId = _projects.FirstOrDefault()?.Id ?? 0,
+                DueDate = DateOnly.FromDateTime(DateTime.Today.AddDays(7))
+            };
+            _isEdit = false;
+            await LoadTasksAsync();
+        }
+        catch (Exception ex)
+        {
+            await _toastHost!.ShowErrorAsync($"Operation failed: {ex.Message}");
+        }
+    }
+
+    private void Edit(TaskDto dto)
+    {
+        _taskModel = new TaskDto
+        {
+            Id = dto.Id,
+            Title = dto.Title,
+            Description = dto.Description,
+            Status = dto.Status,
+            DueDate = dto.DueDate,
+            ProjectId = dto.ProjectId,
+            MemberId = dto.MemberId
+        };
+
+        _isEdit = true;
+        _ = _toastHost?.ShowInfoAsync("Edit mode enabled.");
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        var confirmed = await _confirmModal!.ShowAsync("Delete this task?", "Delete task", "Delete", "Cancel");
+        if (!confirmed)
+        {
+            return;
+        }
+
+        try
+        {
+            await TaskService.DeleteAsync(id);
+            if (_taskModel.Id == id)
+            {
+                _taskModel = new TaskDto { ProjectId = _projects.FirstOrDefault()?.Id ?? 0 };
+                _isEdit = false;
+            }
+            await LoadTasksAsync();
+            await _toastHost!.ShowSuccessAsync("Task deleted successfully.");
+        }
+        catch (Exception ex)
+        {
+            await _toastHost!.ShowErrorAsync($"Delete failed: {ex.Message}");
+        }
+    }
+
+    private async Task ApplyFiltersAsync()
+    {
+        _filter.Status = _statusFilterValue;
+        _filter.ProjectId = _projectFilterValue;
+        _filter.MemberId = _memberFilterValue;
+        await LoadTasksAsync();
+    }
+
+    private async Task ResetFiltersAsync()
+    {
+        _filter = new TaskFilterDto();
+        _statusFilterValue = null;
+        _projectFilterValue = null;
+        _memberFilterValue = null;
+        await LoadTasksAsync();
+        await _toastHost!.ShowInfoAsync("Filters reset.");
+    }
+}
+

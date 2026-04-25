@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "AP4bv9ToRwc=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\EMNA\\C\\AcademicProjectManager.Application\\AcademicProjectManager.Application.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\EMNA\\.nuget\\packages\\microsoft.extensions.dependencyinjection.abstractions\\8.0.0\\microsoft.extensions.dependencyinjection.abstractions.8.0.0.nupkg.sha512"
+  ],
+  "logs": []
+}

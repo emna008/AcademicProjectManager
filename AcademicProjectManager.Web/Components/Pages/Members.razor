@@ -1,0 +1,130 @@
+@page "/members"
+@inject IMemberService MemberService
+
+<PageTitle>Members</PageTitle>
+<h1>Member Management</h1>
+
+<ToastHost @ref="_toastHost" />
+<ConfirmModal @ref="_confirmModal" />
+
+<EditForm Model="_memberModel" OnValidSubmit="SaveAsync" FormName="member-form" class="mb-4">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <div class="row g-2">
+        <div class="col-md-5">
+            <InputText class="form-control" @bind-Value="_memberModel.Name" placeholder="Member name" />
+        </div>
+        <div class="col-md-5">
+            <InputText class="form-control" @bind-Value="_memberModel.Email" placeholder="Email" />
+        </div>
+        <div class="col-md-2 d-grid">
+            <button class="btn btn-primary" type="submit">@(_isEdit ? "Update" : "Create")</button>
+        </div>
+    </div>
+</EditForm>
+
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var member in _members)
+            {
+                <tr>
+                    <td>@member.Name</td>
+                    <td>@member.Email</td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-outline-secondary me-2" @onclick="() => Edit(member)">Edit</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(member.Id)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<MemberDto> _members = [];
+    private MemberDto _memberModel = new();
+    private bool _isEdit;
+    private ToastHost? _toastHost;
+    private ConfirmModal? _confirmModal;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _members = (await MemberService.GetAllAsync()).ToList();
+    }
+
+    private async Task SaveAsync()
+    {
+        try
+        {
+            if (_isEdit)
+            {
+                await MemberService.UpdateAsync(_memberModel);
+                await _toastHost!.ShowSuccessAsync("Member updated successfully.");
+            }
+            else
+            {
+                await MemberService.CreateAsync(_memberModel);
+                await _toastHost!.ShowSuccessAsync("Member created successfully.");
+            }
+
+            _memberModel = new MemberDto();
+            _isEdit = false;
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            await _toastHost!.ShowErrorAsync($"Operation failed: {ex.Message}");
+        }
+    }
+
+    private void Edit(MemberDto dto)
+    {
+        _memberModel = new MemberDto
+        {
+            Id = dto.Id,
+            Name = dto.Name,
+            Email = dto.Email
+        };
+        _isEdit = true;
+        _ = _toastHost?.ShowInfoAsync("Edit mode enabled.");
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        var confirmed = await _confirmModal!.ShowAsync("Delete this member?", "Delete member", "Delete", "Cancel");
+        if (!confirmed)
+        {
+            return;
+        }
+
+        try
+        {
+            await MemberService.DeleteAsync(id);
+            if (_memberModel.Id == id)
+            {
+                _memberModel = new MemberDto();
+                _isEdit = false;
+            }
+            await LoadAsync();
+            await _toastHost!.ShowSuccessAsync("Member deleted successfully.");
+        }
+        catch (Exception ex)
+        {
+            await _toastHost!.ShowErrorAsync($"Delete failed: {ex.Message}");
+        }
+    }
+}
+
