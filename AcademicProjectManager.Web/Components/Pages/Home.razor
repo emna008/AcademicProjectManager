@@ -1,0 +1,116 @@
+﻿@page "/"
+@inject IDashboardService DashboardService
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Dashboard</PageTitle>
+
+<h1>Project Analytics Dashboard</h1>
+
+@if (_dashboard is null)
+{
+    <p><em>Loading dashboard...</em></p>
+}
+else
+{
+    <div class="row g-3 mb-3">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title">Completed Tasks</h6>
+                    <h3>@_dashboard.ProjectHealth.CompletedPercentage%</h3>
+                    <div class="text-muted">@_dashboard.ProjectHealth.CompletedTasks / @_dashboard.ProjectHealth.TotalTasks</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title">Late Tasks</h6>
+                    <h3>@_dashboard.ProjectHealth.LateTasks</h3>
+                    <div class="text-muted">@_dashboard.ProjectHealth.LatePercentage%</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title">Health Score</h6>
+                    <h3>@_dashboard.ProjectHealth.HealthScore</h3>
+                    <div class="text-muted">Health = Completed% - Late%</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header">Task Status Distribution</div>
+                <div class="card-body">
+                    <canvas id="statusPieChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header">Member Priority Score</div>
+                <div class="card-body">
+                    <canvas id="memberBarChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">Member Performance Indicators</div>
+        <div class="card-body table-responsive">
+            <table class="table table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th>Member</th>
+                        <th>Assigned</th>
+                        <th>Completed</th>
+                        <th>Late</th>
+                        <th>Completion Rate</th>
+                        <th>Priority Score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var m in _dashboard.MemberPerformance)
+                    {
+                        <tr>
+                            <td>@m.MemberName</td>
+                            <td>@m.AssignedTasks</td>
+                            <td>@m.CompletedTasks</td>
+                            <td>@m.LateTasks</td>
+                            <td>@m.CompletionRate%</td>
+                            <td>@m.PriorityScore</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    private DashboardDto? _dashboard;
+    private bool _chartsRendered;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _dashboard = await DashboardService.GetDashboardAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_dashboard is null || _chartsRendered)
+        {
+            return;
+        }
+
+        _chartsRendered = true;
+        await JsRuntime.InvokeVoidAsync("dashboardCharts.renderStatusPie", _dashboard.StatusChart.TodoCount, _dashboard.StatusChart.InProgressCount, _dashboard.StatusChart.DoneCount);
+        await JsRuntime.InvokeVoidAsync("dashboardCharts.renderMemberBar", _dashboard.MemberPerformance.Select(m => m.MemberName).ToArray(), _dashboard.MemberPerformance.Select(m => m.PriorityScore).ToArray());
+    }
+}

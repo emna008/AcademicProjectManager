@@ -1,0 +1,15 @@
+C:\Users\EMNA\C\AcademicProjectManager.Application\bin\Debug\net8.0\AcademicProjectManager.Application.deps.json
+C:\Users\EMNA\C\AcademicProjectManager.Application\bin\Debug\net8.0\AcademicProjectManager.Application.dll
+C:\Users\EMNA\C\AcademicProjectManager.Application\bin\Debug\net8.0\AcademicProjectManager.Application.pdb
+C:\Users\EMNA\C\AcademicProjectManager.Application\bin\Debug\net8.0\AcademicProjectManager.Domain.dll
+C:\Users\EMNA\C\AcademicProjectManager.Application\bin\Debug\net8.0\AcademicProjectManager.Domain.pdb
+C:\Users\EMNA\C\AcademicProjectManager.Application\obj\Debug\net8.0\AcademicProjectManager.Application.csproj.AssemblyReference.cache
+C:\Users\EMNA\C\AcademicProjectManager.Application\obj\Debug\net8.0\AcademicProjectManager.Application.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\EMNA\C\AcademicProjectManager.Application\obj\Debug\net8.0\AcademicProjectManager.Application.AssemblyInfoInputs.cache
+C:\Users\EMNA\C\AcademicProjectManager.Application\obj\Debug\net8.0\AcademicProjectManager.Application.AssemblyInfo.cs
+C:\Users\EMNA\C\AcademicProjectManager.Application\obj\Debug\net8.0\AcademicProjectManager.Application.csproj.CoreCompileInputs.cache
+C:\Users\EMNA\C\AcademicProjectManager.Application\obj\Debug\net8.0\Academic.DC356363.Up2Date
+C:\Users\EMNA\C\AcademicProjectManager.Application\obj\Debug\net8.0\AcademicProjectManager.Application.dll
+C:\Users\EMNA\C\AcademicProjectManager.Application\obj\Debug\net8.0\refint\AcademicProjectManager.Application.dll
+C:\Users\EMNA\C\AcademicProjectManager.Application\obj\Debug\net8.0\AcademicProjectManager.Application.pdb
+C:\Users\EMNA\C\AcademicProjectManager.Application\obj\Debug\net8.0\ref\AcademicProjectManager.Application.dll

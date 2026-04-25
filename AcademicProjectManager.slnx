@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="AcademicProjectManager.Application/AcademicProjectManager.Application.csproj" />
+  <Project Path="AcademicProjectManager.Domain/AcademicProjectManager.Domain.csproj" />
+  <Project Path="AcademicProjectManager.Infrastructure/AcademicProjectManager.Infrastructure.csproj" />
+  <Project Path="AcademicProjectManager.Web/AcademicProjectManager.Web.csproj" />
+</Solution>
